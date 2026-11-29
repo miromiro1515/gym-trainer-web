@@ -38,10 +38,15 @@ h1{font-size:26px;margin:0 0 20px}
 .row{display:flex;align-items:center;background:#fff;border:1px solid #ebe7de;border-radius:22px;padding:10px 12px;margin:10px 0;gap:14px}
 .row.done{background:#e1f1e5}.row.next{border-color:#89b09a}
 .row img,.row .ph{width:64px;height:64px;border-radius:12px;object-fit:cover;background:#f2ede3;flex:none}
-.row .nm{flex:1;font-size:20px;font-weight:bold;padding:8px 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.row .nm{flex:1;font-size:20px;font-weight:bold;padding:8px 0;user-select:none;-webkit-user-select:none}
 .row .meta{font-size:13px;color:#78868c;font-weight:normal}
-.chk{width:42px;height:42px;border-radius:50%;border:2px solid #89b09a;background:#fff;color:#2e5a4e;font-size:22px;flex:none;cursor:pointer}
+.chk{position:relative;width:42px;height:42px;border-radius:50%;border:2px solid #89b09a;background:#fff;color:#2e5a4e;font-size:22px;flex:none;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .row.done .chk{background:#2e5a4e;color:#fff}
+.chk .ring{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);transform:rotate(-90deg);pointer-events:none}
+.chk .ring-bg{fill:none;stroke:#cfe0d8;stroke-width:3;opacity:0}
+.chk .ring-fg{fill:none;stroke:#2e5a4e;stroke-width:3;stroke-dasharray:100;stroke-dashoffset:100;opacity:0}
+.chk.pressing .ring-bg,.chk.pressing .ring-fg{opacity:1}
+.chk .ck{position:relative;pointer-events:none}
 .row.lift{box-shadow:0 12px 28px rgba(30,40,38,.28);opacity:.97}.mv{display:flex;flex-direction:column;gap:4px}.mv button{border:0;background:#f2ede3;border-radius:8px;width:32px;height:28px;font-size:14px;color:#2b4d46}
 .adj{display:flex;align-items:center;justify-content:space-between;margin:14px 0;font-size:20px}
 .adj .v{min-width:120px;text-align:center;font-weight:bold}
@@ -75,7 +80,7 @@ h1.c{text-align:center}
 <div id="app"><h1>תוכנית מכשירים לחדר כושר חינם</h1><p>אפליקציה חינמית לרישום אימונים וניהול תוכנית אימונים בחדר כושר. מוסיפים מכשירים עם תמונה, קובעים סטים ומשקלים, מסמנים תרגילים שבוצעו ועוקבים אחרי יומן האימונים והגרף השבועי.</p><noscript><p>האפליקציה דורשת הפעלת JavaScript.</p></noscript></div>
 <script>
 "use strict";
-const VERSION="web 1.10";
+const VERSION="web 1.11";
 const BADGE="https://visitor-badge.laobi.icu/badge?page_id=miromiro1515.gym-trainer-web&left_text=%D7%91%D7%99%D7%A7%D7%95%D7%A8%D7%99%D7%9D";
 // visit counter: one count per browser, no personal data, refresh does not count again
 try{if(!localStorage.getItem("gym.counted")){const c=new Image();c.onload=()=>{try{localStorage.setItem("gym.counted","1")}catch(e){}};c.src=BADGE}}catch(e){}
@@ -372,7 +377,7 @@ function rowHTML(m,i,next){
   const d=!!workout.done[m.id];
   return `<div class="row ${d?"done":""} ${next===m.id?"next":""}" data-id="${m.id}">${thumb(m)}
   <div class="nm" data-id="${m.id}">${esc(m.name)}<div class="meta">${m.sets} סטים · ${fw(workout.snap[m.id]?workout.snap[m.id].weight:m.weight)} ק״ג${d?" · בוצע":""}</div></div>
-  <button class="chk" data-chk="${m.id}" aria-label="${d?"בוצע":"סימון כבוצע"}">${d?"✓":""}</button></div>`;
+  <button class="chk" data-chk="${m.id}" aria-label="${d?"בוצע":"לחיצה ארוכה לסימון כבוצע"}"><svg class="ring" viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15.5" pathLength="100"></circle><circle class="ring-fg" cx="18" cy="18" r="15.5" pathLength="100"></circle></svg><span class="ck">${d?"✓":""}</span></button></div>`;
 }
 function showWorkout(){
   if(!workout.active)return go("home");
@@ -381,14 +386,14 @@ function showWorkout(){
   <div class="sub">${nowLine()}</div>
   <div style="margin:8px 0 6px;color:#5a6c80;font-size:16px">${doneCount()} מתוך ${machines.length} מכשירים הושלמו</div>
   <div class="bar"><i style="width:${machines.length?100*doneCount()/machines.length:0}%"></i></div>
-  <div class="hint">↑ החלק את שם המכשיר למעלה (או לחץ ✓) לסימון כבוצע · הקש על המכשיר לפתיחה · מכשיר שבוצע אפשר לפתוח ולעדכן בו משקל</div>`;
-  machines.forEach((m,i)=>h+=rowHTML(m,i,next));
+  <div class="hint">לחיצה ארוכה של חצי שנייה על ✓ מסמנת בוצע (העיגול מתמלא) · הקש על המכשיר לפתיחה · מכשיר שבוצע אפשר לפתוח ולעדכן בו משקל</div>`;
+  const ordered=[...machines.filter(m=>!workout.done[m.id]),...machines.filter(m=>workout.done[m.id])];
+  ordered.forEach((m,i)=>h+=rowHTML(m,i,next));
   h+=`<button class="btn" id="fin">סיום אימון</button>`;
   $app.innerHTML=h;
   document.getElementById("bk").onclick=()=>go("home");
   $app.querySelectorAll(".row").forEach(r=>r.onclick=e=>{if(e.target.closest(".chk"))return;go("machine/"+r.dataset.id)});
-  $app.querySelectorAll("[data-chk]").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleDone(b.dataset.chk)});
-  $app.querySelectorAll(".nm").forEach(n=>swipeUp(n,()=>{if(!workout.done[n.dataset.id])toggleDone(n.dataset.id)},()=>go("machine/"+n.dataset.id)));
+  $app.querySelectorAll("[data-chk]").forEach(b=>{b.onclick=e=>e.stopPropagation();bindHold(b,b.dataset.chk)});
   document.getElementById("fin").onclick=()=>confirmDlg("לסיים את האימון?",`${doneCount()} מתוך ${machines.length} מכשירים בוצעו. האימון יישמר ביומן עם המכשירים שבוצעו בלבד.`,"סיום ושמירה",finishWorkout);
 }
 function swipeUp(el,onUp,onTap){
@@ -398,6 +403,17 @@ function swipeUp(el,onUp,onTap){
     if(dy>=40&&dy>dx*1.3){e.preventDefault();navigator.vibrate&&navigator.vibrate(15);onUp()}
     else if(dx<12&&Math.abs(dy)<12){e.preventDefault();onTap()}});
   el.addEventListener("click",e=>{e.stopPropagation();onTap()});
+}
+function bindHold(btn,id){
+  const fg=btn.querySelector(".ring-fg");let raf=0,t0=0,sx=0,sy=0,active=false;
+  const cancel=()=>{if(!active)return;active=false;cancelAnimationFrame(raf);btn.classList.remove("pressing");fg.style.strokeDashoffset=100};
+  const step=t=>{if(!active)return;const p=Math.min(1,(t-t0)/500);fg.style.strokeDashoffset=String(100*(1-p));
+    if(p>=1){active=false;btn.classList.remove("pressing");fg.style.strokeDashoffset=100;navigator.vibrate&&navigator.vibrate(15);toggleDone(id)}
+    else raf=requestAnimationFrame(step)};
+  btn.addEventListener("pointerdown",e=>{sx=e.clientX;sy=e.clientY;active=true;t0=performance.now();btn.classList.add("pressing");raf=requestAnimationFrame(step)});
+  btn.addEventListener("pointermove",e=>{if(active&&Math.hypot(e.clientX-sx,e.clientY-sy)>10)cancel()});
+  btn.addEventListener("pointerup",cancel);btn.addEventListener("pointercancel",cancel);btn.addEventListener("pointerleave",cancel);
+  btn.addEventListener("contextmenu",e=>e.preventDefault());
 }
 function toggleDone(id){
   const m=byId(id);if(!m)return;
