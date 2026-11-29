@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://miromiro1515.github.io/gym-trainer-web/sitemap.xml
