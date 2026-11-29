@@ -75,7 +75,7 @@ h1.c{text-align:center}
 <div id="app"><h1>תוכנית מכשירים לחדר כושר חינם</h1><p>אפליקציה חינמית לרישום אימונים וניהול תוכנית אימונים בחדר כושר. מוסיפים מכשירים עם תמונה, קובעים סטים ומשקלים, מסמנים תרגילים שבוצעו ועוקבים אחרי יומן האימונים והגרף השבועי.</p><noscript><p>האפליקציה דורשת הפעלת JavaScript.</p></noscript></div>
 <script>
 "use strict";
-const VERSION="web 1.9";
+const VERSION="web 1.10";
 const BADGE="https://visitor-badge.laobi.icu/badge?page_id=miromiro1515.gym-trainer-web&left_text=%D7%91%D7%99%D7%A7%D7%95%D7%A8%D7%99%D7%9D";
 // visit counter: one count per browser, no personal data, refresh does not count again
 try{if(!localStorage.getItem("gym.counted")){const c=new Image();c.onload=()=>{try{localStorage.setItem("gym.counted","1")}catch(e){}};c.src=BADGE}}catch(e){}
@@ -220,6 +220,7 @@ function showHome(){
   h+=`<div class="tile" id="new"><div class="ic">💪</div><div class="t">אימון חדש</div><div class="s">(${machines.length} מכשירים)</div></div>
   <button class="btn" id="b1">ניהול מכשירים</button><button class="btn" id="b2">יומן אימונים</button>
   <button class="btn" id="b4">הגדרות וסנכרון</button>${sync()}
+  <div class="sync" style="margin-top:14px"><img src="${BADGE}&query_only=true" alt="" style="height:20px" onerror="this.style.display='none'"></div>
   <div class="sync">${VERSION}</div>`;
   $app.innerHTML=h;
   if(act)document.getElementById("resume").onclick=()=>go("workout");
