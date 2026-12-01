@@ -33,6 +33,8 @@ h1{font-size:26px;margin:0 0 20px}
 .btn.warm{background:#f2e8d8}
 .btn.danger{background:#f6dcd8;color:#7a2e25}
 .btn.resume{background:#2e5a4e;color:#fff}
+.tile.active{background:linear-gradient(180deg,#4fd37f,#2fb865);color:#fff;box-shadow:0 3px 0 rgba(20,90,50,.35),0 10px 22px rgba(40,160,90,.35)}.tile.active .s{color:#eafff1;font-size:16px}.tile.active .t{font-size:26px}
+.btn.newsm{background:#ddede4;font-size:15px;min-height:0;padding:9px 16px;margin:6px auto 12px;width:auto;display:block}
 .tile{background:#ddede4;border-radius:22px;height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:6px 0 12px;cursor:pointer;color:#2b4d46}
 .tile .ic{font-size:44px}.tile .t{font-size:22px;font-weight:bold;margin-top:6px}.tile .s{font-size:14px;color:#5a6c80}
 .row{display:flex;align-items:center;background:#fff;border:1px solid #ebe7de;border-radius:22px;padding:10px 12px;margin:10px 0;gap:14px}
@@ -81,7 +83,7 @@ h1.c{text-align:center}
 <div id="app"><h1>תוכנית מכשירים לחדר כושר חינם</h1><p>אפליקציה חינמית לרישום אימונים וניהול תוכנית אימונים בחדר כושר. מוסיפים מכשירים עם תמונה, קובעים סטים ומשקלים, מסמנים תרגילים שבוצעו ועוקבים אחרי יומן האימונים והגרף השבועי.</p><noscript><p>האפליקציה דורשת הפעלת JavaScript.</p></noscript></div>
 <script>
 "use strict";
-const VERSION="web 1.13";
+const VERSION="web 1.14";
 const BADGE="https://visitor-badge.laobi.icu/badge?page_id=miromiro1515.gym-trainer-web&left_text=%D7%91%D7%99%D7%A7%D7%95%D7%A8%D7%99%D7%9D";
 // visit counter: one count per browser, no personal data, refresh does not count again
 try{if(!localStorage.getItem("gym.counted")){const c=new Image();c.onload=()=>{try{localStorage.setItem("gym.counted","1")}catch(e){}};c.src=BADGE}}catch(e){}
@@ -224,8 +226,9 @@ function sync(){return `<div class="sync" id="syncline">${esc(syncState)}</div>`
 function showHome(){
   const act=workout.active;
   let h=`<h1 class="c">תוכנית מכשירים לחדר כושר <span style="font-size:12px;font-weight:600;direction:ltr;display:inline-block;background:#2e5d4b;color:#fff;border-radius:8px;padding:2px 7px;vertical-align:middle">${VERSION}</span></h1><div style="margin-bottom:14px;text-align:center">אימונים השבוע: ${thisWeek()} (סה"כ ${log.length})</div>`;
-  if(act)h+=`<button class="btn resume" id="resume">↩ חזרה לאימון הפעיל · ${doneCount()} מתוך ${machines.length} הושלמו</button>`;
-  h+=`<div class="tile" id="new"><div class="ic">💪</div><div class="t">אימון חדש</div><div class="s">(${machines.length} מכשירים)</div></div>
+  if(act)h+=`<div class="tile active" id="resume"><div class="ic">▶️</div><div class="t">חזרה לאימון הפעיל</div><div class="s">${doneCount()} מתוך ${machines.length} הושלמו</div></div><button class="btn newsm" id="new">💪 אימון חדש</button>`;
+  else h+=`<div class="tile" id="new"><div class="ic">💪</div><div class="t">אימון חדש</div><div class="s">(${machines.length} מכשירים)</div></div>`;
+  h+=`
   <button class="btn" id="b1">ניהול מכשירים</button><button class="btn" id="b2">יומן אימונים</button>
   <button class="btn" id="b4">הגדרות וסנכרון</button>${sync()}
   <div class="sync" style="margin-top:14px"><img src="${BADGE}&query_only=true" alt="" style="height:20px" onerror="this.style.display='none'"></div>
@@ -540,4 +543,5 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 </script>
 </body>
 </html>
+
 
