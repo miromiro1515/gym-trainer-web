@@ -83,7 +83,7 @@ h1.c{text-align:center}
 <div id="app"><h1>תוכנית מכשירים לחדר כושר חינם</h1><p>אפליקציה חינמית לרישום אימונים וניהול תוכנית אימונים בחדר כושר. מוסיפים מכשירים עם תמונה, קובעים סטים ומשקלים, מסמנים תרגילים שבוצעו ועוקבים אחרי יומן האימונים והגרף השבועי.</p><noscript><p>האפליקציה דורשת הפעלת JavaScript.</p></noscript></div>
 <script>
 "use strict";
-const VERSION="web 1.15";
+const VERSION="web 1.16";
 const BADGE="https://visitor-badge.laobi.icu/badge?page_id=miromiro1515.gym-trainer-web&left_text=%D7%91%D7%99%D7%A7%D7%95%D7%A8%D7%99%D7%9D";
 // visit counter: one count per browser, no personal data, refresh does not count again
 try{if(!localStorage.getItem("gym.counted")){const c=new Image();c.onload=()=>{try{localStorage.setItem("gym.counted","1")}catch(e){}};c.src=BADGE}}catch(e){}
@@ -128,8 +128,9 @@ function getPhoto(m){
 }
 function setPhoto(id,data){try{if(data)LS.setItem("gym.photo."+id,data);else{LS.removeItem("gym.photo."+id);LS.removeItem("gym.photoOrig."+id)}}catch(e){toast("אין מקום לתמונה")}}
 
+function ft(u,o,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||12000);return fetch(u,{...(o||{}),signal:c.signal}).finally(()=>clearTimeout(t))}
 async function loadSeed(){
-  try{const r=await fetch("seed.json",{cache:"no-cache"});seed=(await r.json()).map((x,i)=>({id:"m"+(i+1),...x}))}catch(e){seed=[]}
+  try{const r=await ft("seed.json",{},10000);seed=(await r.json()).map((x,i)=>({id:"m"+(i+1),...x}))}catch(e){seed=[]}
   if(machines===null){
     machines=seed.map(s=>({id:s.id,name:s.name,sets:3,weight:10,category:s.category||""}));
     machines.push({id:"m9",name:"כיפוף בכיסא רומי",sets:3,weight:0,category:""});
@@ -144,13 +145,13 @@ function ghCfg(){
 }
 async function ghReq(method,body){
   const c=ghCfg();
-  const r=await fetch(`https://api.github.com/repos/${c.repo}/contents/${c.path}`+(method==="GET"?"?t="+Date.now():""),{
+  const r=await ft(`https://api.github.com/repos/${c.repo}/contents/${c.path}`+(method==="GET"?"?t="+Date.now():""),{
     method,headers:{"Authorization":"Bearer "+c.token,"Accept":"application/vnd.github+json","Content-Type":"application/json"},
-    body:body?JSON.stringify(body):undefined});
+    body:body?JSON.stringify(body):undefined},12000);
   return r;
 }
 function payload(){return {version:1,updatedAt:J("gym.updatedAt",0),machines,log}}
-let pushTimer=null,remoteSha=null,pushing=false;
+let pushTimer=null,remoteSha=null,pushing=false,pulling=false,lastPull=0;
 function schedulePush(){
   if(!ghCfg())return;
   clearTimeout(pushTimer);pushTimer=setTimeout(push,2000);
@@ -167,8 +168,8 @@ async function push(){
       if(r.status===409||r.status===422){await pull(true);continue}
       throw new Error(await ghErr(r));
     }
-  }catch(e){setSync("⚠ שמירה ל-GitHub נכשלה: "+e.message)}
-  pushing=false;
+  }catch(e){setSync("⚠ שמירה ל-GitHub נכשלה: "+(e&&e.name==="AbortError"?"אין חיבור":e.message))}
+  finally{pushing=false}
 }
 async function ghErr(r){
   if(r.status===401)return "הטוקן לא תקף";
@@ -177,10 +178,11 @@ async function ghErr(r){
   return "שגיאה "+r.status;
 }
 async function pull(silent){
-  const c=ghCfg();if(!c)return;
+  const c=ghCfg();if(!c||pulling)return;
+  pulling=true;lastPull=Date.now();
   try{
     const r=await ghReq("GET");
-    if(r.status===404){remoteSha=null;const t=await fetch(`https://api.github.com/repos/${c.repo}`,{headers:{"Authorization":"Bearer "+c.token}});
+    if(r.status===404){remoteSha=null;const t=await ft(`https://api.github.com/repos/${c.repo}`,{headers:{"Authorization":"Bearer "+c.token}},12000);
       if(t.ok){await push();return}setSync("⚠ "+await ghErr(r));return}
     if(!r.ok){setSync("⚠ "+await ghErr(r));return}
     const j=await r.json();remoteSha=j.sha;
@@ -190,11 +192,14 @@ async function pull(silent){
     const seen=new Set(log.map(e=>e.ts));let added=false;
     (rem.log||[]).forEach(e=>{if(!seen.has(e.ts)){log.push(e);added=true}});
     log.sort((a,b)=>a.ts-b.ts);
-    if(rem.updatedAt>localT&&Array.isArray(rem.machines)){machines=rem.machines;S("gym.machines",machines);S("gym.updatedAt",rem.updatedAt)}
+    let changed=false;
+    if(rem.updatedAt>localT&&Array.isArray(rem.machines)){changed=true;machines=rem.machines;S("gym.machines",machines);S("gym.updatedAt",rem.updatedAt)}
     if(added||rem.updatedAt>localT)S("gym.log",log);
     noteSynced("☁ מסונכרן עם GitHub");
-    if(rem.updatedAt<localT||added)schedulePush();if(!silent)render()
+    if(rem.updatedAt<localT||added)schedulePush();
+    if(!silent&&(changed||added)&&!document.querySelector(".modal"))render()
   }catch(e){setSync("⚠ אין חיבור ל-GitHub")}
+  finally{pulling=false}
 }
 function setSync(t){syncState=t;const el=document.getElementById("syncline");if(el)el.textContent=t}
 function fmtSync(ts){const d=new Date(ts);return d.toLocaleDateString("he-IL",{day:"numeric",month:"numeric"})+" "+d.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"})}
@@ -533,11 +538,11 @@ function showSettings(){
 
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 (async function(){
-  await loadSeed();
   const ls0=J("gym.lastSync",0);if(ls0)setSync("☁ סנכרון אחרון · "+fmtSync(ls0));
-  render();
-  if(ghCfg())pull(false);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ghCfg()&&!pushing)pull(false)});
+  if(machines===null){await loadSeed();render()}
+  else{render();loadSeed().then(()=>{if(seed.length&&!document.querySelector(".modal"))render()})}
+  if(ghCfg())setTimeout(()=>pull(false),1500);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ghCfg()&&!pushing&&Date.now()-lastPull>60000)pull(false)});
   setInterval(()=>{if(!document.hidden&&ghCfg()&&!pushing)pull(true)},5*60*1000);
 })();
 </script>
