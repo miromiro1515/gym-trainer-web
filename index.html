@@ -83,7 +83,7 @@ h1.c{text-align:center}
 <div id="app"><h1>תוכנית מכשירים לחדר כושר חינם</h1><p>אפליקציה חינמית לרישום אימונים וניהול תוכנית אימונים בחדר כושר. מוסיפים מכשירים עם תמונה, קובעים סטים ומשקלים, מסמנים תרגילים שבוצעו ועוקבים אחרי יומן האימונים והגרף השבועי.</p><noscript><p>האפליקציה דורשת הפעלת JavaScript.</p></noscript></div>
 <script>
 "use strict";
-const VERSION="web 1.14";
+const VERSION="web 1.15";
 const BADGE="https://visitor-badge.laobi.icu/badge?page_id=miromiro1515.gym-trainer-web&left_text=%D7%91%D7%99%D7%A7%D7%95%D7%A8%D7%99%D7%9D";
 // visit counter: one count per browser, no personal data, refresh does not count again
 try{if(!localStorage.getItem("gym.counted")){const c=new Image();c.onload=()=>{try{localStorage.setItem("gym.counted","1")}catch(e){}};c.src=BADGE}}catch(e){}
@@ -540,6 +540,13 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ghCfg()&&!pushing)pull(false)});
   setInterval(()=>{if(!document.hidden&&ghCfg()&&!pushing)pull(true)},5*60*1000);
 })();
+</script>
+<script>
+(function(){let lock=null;
+async function acq(){try{if(!("wakeLock" in navigator)||document.hidden||lock)return;lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null;if(!document.hidden)setTimeout(acq,300)})}catch(e){lock=null}}
+document.addEventListener("visibilitychange",acq);window.addEventListener("focus",acq);window.addEventListener("pageshow",acq);
+["touchstart","pointerdown","click"].forEach(ev=>document.addEventListener(ev,acq,{passive:true}));
+setInterval(acq,15000);acq();})();
 </script>
 </body>
 </html>
