@@ -83,7 +83,7 @@ h1.c{text-align:center}
 <div id="app"><h1>תוכנית מכשירים לחדר כושר חינם</h1><p>אפליקציה חינמית לרישום אימונים וניהול תוכנית אימונים בחדר כושר. מוסיפים מכשירים עם תמונה, קובעים סטים ומשקלים, מסמנים תרגילים שבוצעו ועוקבים אחרי יומן האימונים והגרף השבועי.</p><noscript><p>האפליקציה דורשת הפעלת JavaScript.</p></noscript></div>
 <script>
 "use strict";
-const VERSION="web 1.16";
+const VERSION="web 1.17";
 const BADGE="https://visitor-badge.laobi.icu/badge?page_id=miromiro1515.gym-trainer-web&left_text=%D7%91%D7%99%D7%A7%D7%95%D7%A8%D7%99%D7%9D";
 // visit counter: one count per browser, no personal data, refresh does not count again
 try{if(!localStorage.getItem("gym.counted")){const c=new Image();c.onload=()=>{try{localStorage.setItem("gym.counted","1")}catch(e){}};c.src=BADGE}}catch(e){}
@@ -539,6 +539,10 @@ function showSettings(){
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 (async function(){
   const ls0=J("gym.lastSync",0);if(ls0)setSync("☁ סנכרון אחרון · "+fmtSync(ls0));
+  // Resume on entry, without hijacking in-app navigation or explicit links.
+  if(workout?.active===true&&(!location.hash||location.hash==="#home")){
+    history.replaceState(history.state,"","#workout");
+  }
   if(machines===null){await loadSeed();render()}
   else{render();loadSeed().then(()=>{if(seed.length&&!document.querySelector(".modal"))render()})}
   if(ghCfg())setTimeout(()=>pull(false),1500);
