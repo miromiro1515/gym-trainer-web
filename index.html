@@ -83,7 +83,7 @@ h1.c{text-align:center}
 <div id="app"><h1>תוכנית מכשירים לחדר כושר חינם</h1><p>אפליקציה חינמית לרישום אימונים וניהול תוכנית אימונים בחדר כושר. מוסיפים מכשירים עם תמונה, קובעים סטים ומשקלים, מסמנים תרגילים שבוצעו ועוקבים אחרי יומן האימונים והגרף השבועי.</p><noscript><p>האפליקציה דורשת הפעלת JavaScript.</p></noscript></div>
 <script>
 "use strict";
-const VERSION="web 1.19";
+const VERSION="web 1.20";
 const BADGE="https://visitor-badge.laobi.icu/badge?page_id=miromiro1515.gym-trainer-web&left_text=%D7%91%D7%99%D7%A7%D7%95%D7%A8%D7%99%D7%9D";
 // visit counter: one count per browser, no personal data, refresh does not count again
 try{if(!localStorage.getItem("gym.counted")){const c=new Image();c.onload=()=>{try{localStorage.setItem("gym.counted","1")}catch(e){}};c.src=BADGE}}catch(e){}
@@ -124,7 +124,7 @@ function saveLog(){S("gym.log",log);touch()}
 function saveWorkout(){S("gym.workout",workout)}
 function saveSettings(){S("gym.settings",settings)}
 function saveNotes(){S("gym.notes",notes);touch()}
-function showNotesPopup(){if(notes.trim())modal("הערות לאימון",`<pre>${esc(notes)}</pre>`,[{text:"התחל אימון 💪"}])}
+function showNotesPopup(){if(!notes.trim())return;const m=modal("הערות לאימון",`<pre>${esc(notes)}</pre>`,[]);m.onclick=()=>m.remove();setTimeout(()=>m.remove(),2000)}
 function editNotes(){const m=modal("הערות לאימון",`<div class="hint">הערות כלליות שיוצגו על המסך בכל פעם שתתחיל אימון חדש. אפשר לכתוב כמה שורות.</div><textarea id="notesTa" rows="7" placeholder="לדוגמה: חימום 5 דקות, לשתות מים, גב ישר...">${esc(notes)}</textarea>`,[{text:"שמירה",fn:mm=>{notes=mm.querySelector("#notesTa").value.trim();saveNotes();toast("ההערות נשמרו");render()}},{text:"ביטול"}]);setTimeout(()=>{const t=m.querySelector("#notesTa");t.focus();t.setSelectionRange(t.value.length,t.value.length)},50)}
 function getPhoto(m){
   const p=LS.getItem("gym.photo."+m.id);if(p)return p;
