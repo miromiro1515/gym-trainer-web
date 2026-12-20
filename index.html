@@ -83,7 +83,7 @@ h1.c{text-align:center}
 <div id="app"><h1>תוכנית מכשירים לחדר כושר חינם</h1><p>אפליקציה חינמית לרישום אימונים וניהול תוכנית אימונים בחדר כושר. מוסיפים מכשירים עם תמונה, קובעים סטים ומשקלים, מסמנים תרגילים שבוצעו ועוקבים אחרי יומן האימונים והגרף השבועי.</p><noscript><p>האפליקציה דורשת הפעלת JavaScript.</p></noscript></div>
 <script>
 "use strict";
-const VERSION="web 1.17";
+const VERSION="web 1.18";
 const BADGE="https://visitor-badge.laobi.icu/badge?page_id=miromiro1515.gym-trainer-web&left_text=%D7%91%D7%99%D7%A7%D7%95%D7%A8%D7%99%D7%9D";
 // visit counter: one count per browser, no personal data, refresh does not count again
 try{if(!localStorage.getItem("gym.counted")){const c=new Image();c.onload=()=>{try{localStorage.setItem("gym.counted","1")}catch(e){}};c.src=BADGE}}catch(e){}
@@ -100,6 +100,7 @@ let machines=J("gym.machines",null);
 let log=J("gym.log",[]);
 let workout=J("gym.workout",{active:false,done:{},snap:{}});
 let settings=J("gym.settings",{});
+let notes=J("gym.notes","");
 try{Object.keys(localStorage).filter(k=>k.startsWith("gym.photoOrig.")).forEach(k=>{localStorage.setItem("gym.photo."+k.slice(14),localStorage.getItem(k));localStorage.removeItem(k)});localStorage.removeItem("gym.bgok")}catch(e){}if(settings.gemKey||settings.gemModel){delete settings.gemKey;delete settings.gemModel;try{localStorage.setItem("gym.settings",JSON.stringify(settings))}catch(e){}}
 let seed=[];           // [{id,name,category,image}]
 let syncState="";      // status text
@@ -122,6 +123,8 @@ function saveMachines(){S("gym.machines",machines);touch()}
 function saveLog(){S("gym.log",log);touch()}
 function saveWorkout(){S("gym.workout",workout)}
 function saveSettings(){S("gym.settings",settings)}
+function saveNotes(){S("gym.notes",notes);touch()}
+function editNotes(){const m=modal("הערות לאימון",`<div class="hint">הערות כלליות שיוצגו על המסך בכל פעם שתתחיל אימון חדש. אפשר לכתוב כמה שורות.</div><textarea id="notesTa" rows="7" placeholder="לדוגמה: חימום 5 דקות, לשתות מים, גב ישר...">${esc(notes)}</textarea>`,[{text:"שמירה",fn:mm=>{notes=mm.querySelector("#notesTa").value.trim();saveNotes();toast("ההערות נשמרו");render()}},{text:"ביטול"}]);setTimeout(()=>{const t=m.querySelector("#notesTa");t.focus();t.setSelectionRange(t.value.length,t.value.length)},50)}
 function getPhoto(m){
   const p=LS.getItem("gym.photo."+m.id);if(p)return p;
   const s=seed.find(x=>x.id===m.id);return s?("data:image/jpeg;base64,"+s.image):"";
@@ -150,7 +153,7 @@ async function ghReq(method,body){
     body:body?JSON.stringify(body):undefined},12000);
   return r;
 }
-function payload(){return {version:1,updatedAt:J("gym.updatedAt",0),machines,log}}
+function payload(){return {version:1,updatedAt:J("gym.updatedAt",0),machines,log,notes}}
 let pushTimer=null,remoteSha=null,pushing=false,pulling=false,lastPull=0;
 function schedulePush(){
   if(!ghCfg())return;
@@ -193,7 +196,7 @@ async function pull(silent){
     (rem.log||[]).forEach(e=>{if(!seen.has(e.ts)){log.push(e);added=true}});
     log.sort((a,b)=>a.ts-b.ts);
     let changed=false;
-    if(rem.updatedAt>localT&&Array.isArray(rem.machines)){changed=true;machines=rem.machines;S("gym.machines",machines);S("gym.updatedAt",rem.updatedAt)}
+    if(rem.updatedAt>localT&&Array.isArray(rem.machines)){changed=true;machines=rem.machines;S("gym.machines",machines);S("gym.updatedAt",rem.updatedAt);if(typeof rem.notes==="string"){notes=rem.notes;S("gym.notes",notes)}}
     if(added||rem.updatedAt>localT)S("gym.log",log);
     noteSynced("☁ מסונכרן עם GitHub");
     if(rem.updatedAt<localT||added)schedulePush();
@@ -234,7 +237,7 @@ function showHome(){
   if(act)h+=`<div class="tile active" id="resume"><div class="ic">▶️</div><div class="t">חזרה לאימון הפעיל</div><div class="s">${doneCount()} מתוך ${machines.length} הושלמו</div></div><button class="btn newsm" id="new">💪 אימון חדש</button>`;
   else h+=`<div class="tile" id="new"><div class="ic">💪</div><div class="t">אימון חדש</div><div class="s">(${machines.length} מכשירים)</div></div>`;
   h+=`
-  <button class="btn" id="b1">ניהול מכשירים</button><button class="btn" id="b2">יומן אימונים</button>
+  <button class="btn" id="b1">ניהול מכשירים</button><button class="btn" id="b2">יומן אימונים</button><button class="btn" id="b3">📝 הערות לאימון${notes.trim()?" ✓":""}</button>
   <button class="btn" id="b4">הגדרות וסנכרון</button>${sync()}
   <div class="sync" style="margin-top:14px"><img src="${BADGE}&query_only=true" alt="" style="height:20px" onerror="this.style.display='none'"></div>
   <div class="sync">${VERSION}</div>`;
@@ -242,11 +245,12 @@ function showHome(){
   if(act)document.getElementById("resume").onclick=()=>go("workout");
   document.getElementById("new").onclick=()=>{
     if(!machines.length){toast("קודם מוסיפים מכשירים");return go("machines")}
-    const start=()=>{workout={active:true,done:{},snap:{},started:Date.now()};saveWorkout();go("workout")};
+    const start=()=>{workout={active:true,done:{},snap:{},started:Date.now()};saveWorkout();go("workout");if(notes.trim())modal("הערות לאימון",`<pre>${esc(notes)}</pre>`,[{text:"התחל אימון 💪"}])};
     if(act)confirmDlg("יש אימון פעיל","להתחיל אימון חדש? האימון הפעיל לא יישמר ביומן.","התחל חדש",start);else start();
   };
   document.getElementById("b1").onclick=()=>go("machines");
   document.getElementById("b2").onclick=()=>go("log");
+  document.getElementById("b3").onclick=editNotes;
   document.getElementById("b4").onclick=()=>go("settings");
 }
 
@@ -533,7 +537,7 @@ function showSettings(){
     if(!Array.isArray(o.machines))throw 0;
     confirmDlg("לייבא את הקובץ?","המכשירים הנוכחיים יוחלפו בקובץ. אימונים מהקובץ יתווספו ליומן.","ייבוא",()=>{
       machines=o.machines;const seen=new Set(log.map(e=>e.ts));(o.log||[]).forEach(e=>{if(!seen.has(e.ts))log.push(e)});log.sort((a,b)=>a.ts-b.ts);
-      S("gym.machines",machines);S("gym.log",log);touch();toast("יובא");go("home")})}catch(e){toast("הקובץ לא תקין")}};
+      if(typeof o.notes==="string"){notes=o.notes;S("gym.notes",notes)}S("gym.machines",machines);S("gym.log",log);touch();toast("יובא");go("home")})}catch(e){toast("הקובץ לא תקין")}};
 }
 
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
